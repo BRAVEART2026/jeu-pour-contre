@@ -427,7 +427,7 @@
           <textarea class="rq" id="rq" placeholder="ex. Rénover soi-même coûte moins cher." spellcheck="false"></textarea>
         </div>
         <div class="cond">
-          <div class="condHead"><div class="rlabel">Conducteur</div><button class="condBtn" id="condPaste">Coller une liste</button></div>
+          <div class="condHead"><div class="rlabel">Conducteur</div><button class="condBtn" id="condPm" title="Reprend les débats « L'immo et vous » de la prochaine journée de tournage dans le Production Manager">Charger depuis le PM</button><button class="condBtn" id="condPaste">Coller une liste</button></div>
           <div class="condImp" id="condImp">
             <textarea id="condTx" spellcheck="false" placeholder="Rénover soi-même coûte moins cher&#10;Pour ou contre la fin du DPE ? | PC"></textarea>
             <p>Une question par ligne, collée d'un coup (Word, mail, Excel). Ajouter <b>| PC</b> pour une manche en Pour / Contre, sinon Vrai / Faux.</p>
@@ -2980,7 +2980,7 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
       var L=$('condList'),h='';
       if(!cond.items.length)h='<div class="condEmpty">Colle la liste des questions de l\'émission : chaque clic lance une manche neuve.</div>';
       cond.items.forEach(function(it,i){
-        h+='<button class="citem'+(i===cond.active?' on':'')+'" data-i="'+i+'"><span class="cn">'+(i+1)+'</span><span class="cq">'+esc(it.q)+'</span>'
+        h+='<button class="citem'+(i===cond.active?' on':'')+'" data-i="'+i+'"><span class="cn">'+(i+1)+'</span><span class="cq">'+(it.em?'<small style="opacity:.6;margin-right:6px">'+esc(it.em)+'</small>':'')+esc(it.q)+'</span>'
           +'<span class="cm">'+(it.mode==='vf'?'Vrai / Faux':'Pour / Contre')+'</span><span class="cdel" data-del="'+i+'" title="Supprimer">✕</span></button>';
       });
       L.innerHTML=h;
@@ -3014,6 +3014,29 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
       $('condTx').value='';$('condImp').classList.remove('on');condSave();condRender();
       condToast(n.length+(n.length>1?' questions importées':' question importée'));
     }
+    /* Questions de la prochaine journée de tournage, lues dans le Production Manager du site. Cette appli est sur une
+       autre adresse : la clé des outils de régie est demandée une fois, puis gardée sur ce poste. */
+    var PM_URL='https://100pour100immo.com/api/production/regie/debats?outil=votes',PM_CLE='pm_cle_regie';
+    $('condPm').addEventListener('click',function(){
+      var cle='';try{cle=localStorage.getItem(PM_CLE)||'';}catch(e){}
+      if(!cle){cle=(prompt('Clé des outils de régie du Production Manager (demandée une seule fois sur ce poste) :')||'').trim();if(!cle)return;}
+      var b=$('condPm');b.disabled=true;
+      fetch(PM_URL,{headers:{Authorization:'Bearer '+cle},cache:'no-store'})
+        .then(function(r){return r.json().then(function(j){
+          if(r.status===401){try{localStorage.removeItem(PM_CLE);}catch(e){}throw new Error('Clé refusée : recliquez et saisissez la bonne clé');}
+          if(!r.ok)throw new Error(j.error||'Lecture impossible');return j;});})
+        .then(function(j){
+          try{localStorage.setItem(PM_CLE,cle);}catch(e){}
+          if(!j.questions||!j.questions.length){condToast(j.date?'Aucun débat saisi dans le PM pour le '+j.date.split('-').reverse().join('/'):'Aucune journée de tournage à venir dans le PM');return;}
+          var jour=j.date.split('-').reverse().join('/');
+          if(cond.items.length&&!confirm('Journée du '+jour+' : '+j.questions.length+' question'+(j.questions.length>1?'s':'')+' dans le Production Manager.\nRemplacer le conducteur actuel ?'))return;
+          cond.items=j.questions.map(function(x){return {q:x.question,mode:x.mode==='pc'?'pc':'vf',em:x.emission};});
+          cond.active=-1;condSave();condRender();
+          condToast(j.questions.length+' question'+(j.questions.length>1?'s':'')+' du '+jour+' chargée'+(j.questions.length>1?'s':''));
+        })
+        .catch(function(e){condToast(e.message||'Production Manager injoignable');})
+        .then(function(){b.disabled=false;});
+    });
     $('condAdd').addEventListener('click',function(){condImport(false);});
     $('condRep').addEventListener('click',function(){if(cond.items.length&&!confirm('Remplacer tout le conducteur ?'))return;condImport(true);});
     condRender();
