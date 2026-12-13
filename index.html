@@ -3036,6 +3036,10 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
     function rosterSet(l){ROSTER=l.map(function(x){return {p:x.prenom,n:x.nom,q:x.qualite,e:x.emissions||[]};});
       try{localStorage.setItem(RK,JSON.stringify(ROSTER));}catch(e){}rosterSend();}
     window.__rosterSend=rosterSend;
+    /* Régie ouverte avec une clé déjà saisie : les participants du jour se rechargent seuls (sans toucher au conducteur). */
+    (function(){var c='';try{c=localStorage.getItem(PM_CLE)||'';}catch(e){}if(!c||ANT)return;
+      fetch(PM_URL,{headers:{Authorization:'Bearer '+c},cache:'no-store'}).then(function(r){return r.ok?r.json():null;})
+        .then(function(j){if(j&&j.participants&&j.participants.length)rosterSet(j.participants);}).catch(function(){});})();
     $('condPm').addEventListener('click',function(){
       var cle='';try{cle=localStorage.getItem(PM_CLE)||'';}catch(e){}
       if(!cle){cle=(prompt('Clé des Votes fournie par la production (demandée une seule fois sur ce poste) :')||'').trim();if(!cle)return;}
