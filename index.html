@@ -3015,11 +3015,11 @@ var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
       condToast(n.length+(n.length>1?' questions importées':' question importée'));
     }
     /* Questions de la prochaine journée de tournage, lues dans le Production Manager du site. Cette appli est sur une
-       autre adresse : la clé des outils de régie est demandée une fois, puis gardée sur ce poste. */
+       autre adresse : la clé des Votes (PRODUCTION_VOTES_CLE) est demandée une fois, puis gardée sur ce poste. */
     var PM_URL='https://100pour100immo.com/api/production/regie/debats?outil=votes',PM_CLE='pm_cle_regie';
     $('condPm').addEventListener('click',function(){
       var cle='';try{cle=localStorage.getItem(PM_CLE)||'';}catch(e){}
-      if(!cle){cle=(prompt('Clé des outils de régie du Production Manager (demandée une seule fois sur ce poste) :')||'').trim();if(!cle)return;}
+      if(!cle){cle=(prompt('Clé des Votes fournie par la production (demandée une seule fois sur ce poste) :')||'').trim();if(!cle)return;}
       var b=$('condPm');b.disabled=true;
       fetch(PM_URL,{headers:{Authorization:'Bearer '+cle},cache:'no-store'})
         .then(function(r){return r.json().then(function(j){
